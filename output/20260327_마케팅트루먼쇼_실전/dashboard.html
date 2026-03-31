@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마케팅 트루먼쇼 — 댓글 분석 대시보드</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;color:#e2e8f0;font-family:'Noto Sans KR',-apple-system,sans-serif;line-height:1.6}
+header{background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#4338ca 100%);padding:48px 24px 36px;text-align:center}
+header h1{font-size:26px;font-weight:700;margin-bottom:6px}
+header .meta{font-size:14px;color:#a5b4fc;margin-bottom:16px}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badge{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600}
+.badge.green{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+.badge.red{background:rgba(248,113,113,.15);color:#f87171;border:1px solid rgba(248,113,113,.3)}
+.badge.blue{background:rgba(96,165,250,.15);color:#60a5fa;border:1px solid rgba(96,165,250,.3)}
+.badge.yellow{background:rgba(250,204,21,.15);color:#facc15;border:1px solid rgba(250,204,21,.3)}
+.badge.gray{background:rgba(148,163,184,.15);color:#94a3b8;border:1px solid rgba(148,163,184,.3)}
+nav{display:flex;justify-content:center;gap:2px;padding:0 24px;background:#0a0a0f;position:sticky;top:0;z-index:100;overflow-x:auto}
+.tab{padding:13px 20px;cursor:pointer;font-size:13px;font-weight:500;color:#94a3b8;background:#13131f;border:none;border-radius:12px 12px 0 0;transition:all .2s;white-space:nowrap}
+.tab:hover{color:#e2e8f0;background:#1a1a2e}
+.tab.active{color:#e2e8f0;background:#1e1e2e;box-shadow:0 -2px 0 #6366f1 inset}
+main{max-width:1100px;margin:0 auto;padding:0 24px 60px}
+.panel{display:none;padding:24px;background:#13131f;border-radius:0 0 12px 12px;border:1px solid #1e1e2e;border-top:none}
+.panel.active{display:block}
+.card{background:#1a1a2e;border:1px solid #252540;border-radius:10px;padding:16px;margin-bottom:12px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:8px;color:#c7d2fe}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#1a1a2e;border:1px solid #252540;border-radius:10px;padding:18px;text-align:center}
+.stat-card .num{font-size:28px;font-weight:700;color:#c7d2fe}
+.stat-card .label{font-size:12px;color:#64748b;margin-top:4px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px}
+.bar-label{width:100px;text-align:right;color:#94a3b8;flex-shrink:0}
+.bar-track{flex:1;height:20px;background:#1e1e2e;border-radius:10px;overflow:hidden}
+.bar-fill{height:100%;border-radius:10px;transition:width .8s}
+.bar-fill.green{background:#4ade80}.bar-fill.red{background:#f87171}.bar-fill.blue{background:#60a5fa}.bar-fill.yellow{background:#facc15}.bar-fill.gray{background:#64748b}
+.bar-val{width:50px;color:#94a3b8;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#1e1e2e;padding:10px 12px;text-align:left;color:#94a3b8;font-weight:600;border-bottom:1px solid #252540}
+td{padding:10px 12px;border-bottom:1px solid #1e1e2e;color:#c7d2fe}
+tr:hover td{background:rgba(99,102,241,.05)}
+.cat-tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.cat-tag.pos{background:rgba(34,197,94,.15);color:#4ade80}.cat-tag.neg{background:rgba(248,113,113,.15);color:#f87171}
+.cat-tag.que{background:rgba(96,165,250,.15);color:#60a5fa}.cat-tag.sug{background:rgba(250,204,21,.15);color:#facc15}
+.cat-tag.neu{background:rgba(148,163,184,.15);color:#94a3b8}
+.section-title{font-size:17px;font-weight:700;color:#e2e8f0;margin:24px 0 14px;padding-bottom:8px;border-bottom:1px solid #252540}
+.section-title:first-child{margin-top:0}
+.urgent-alert{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);border-radius:10px;padding:14px;margin-bottom:16px}
+.urgent-alert .title{color:#f87171;font-weight:600;font-size:14px;margin-bottom:8px}
+.info-alert{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.2);border-radius:10px;padding:14px;margin-bottom:16px}
+.info-alert .title{color:#60a5fa;font-weight:600;font-size:14px;margin-bottom:8px}
+.keyword-cloud{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.keyword{padding:4px 12px;border-radius:16px;font-size:12px;border:1px solid #252540;color:#c7d2fe;background:#1e1e2e}
+.keyword .count{color:#6366f1;font-weight:600;margin-left:4px}
+.insight-box{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:10px;padding:16px;margin-bottom:16px;font-size:14px;line-height:1.8}
+.insight-box strong{color:#a5b4fc}
+.priority-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-right:6px}
+.priority-tag.urgent{background:rgba(248,113,113,.2);color:#f87171}
+.priority-tag.high{background:rgba(251,146,60,.2);color:#fb923c}
+.priority-tag.medium{background:rgba(250,204,21,.2);color:#facc15}
+.kpi-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px;background:#1a1a2e;border-radius:10px}
+.kpi-label{width:130px;font-size:13px;color:#94a3b8;flex-shrink:0}
+.kpi-track{flex:1;height:22px;background:#1e1e2e;border-radius:11px;overflow:hidden}
+.kpi-fill{height:100%;border-radius:11px;background:linear-gradient(90deg,#6366f1,#818cf8);transition:width .8s}
+.kpi-vals{width:130px;font-size:13px;text-align:right;flex-shrink:0}
+.kpi-current{color:#94a3b8}.kpi-target{color:#4ade80;font-weight:600}
+.action-item{display:flex;align-items:center;gap:10px;padding:11px;border-bottom:1px solid #1e1e2e;font-size:13px}
+.action-check{width:16px;height:16px;border:2px solid #334155;border-radius:4px;flex-shrink:0}
+.video-row{padding:10px 0;border-bottom:1px solid #1e1e2e;font-size:13px}
+.video-title{color:#c7d2fe;font-weight:500}
+.video-stats{color:#64748b;font-size:12px;margin-top:2px}
+.segment-card{background:#1a1a2e;border:1px solid #252540;border-radius:10px;padding:16px;margin-bottom:10px}
+.segment-card .pct{font-size:24px;font-weight:700;color:#6366f1}
+.issue{background:#1a1a2e;border:1px solid #252540;border-radius:10px;margin-bottom:10px;overflow:hidden}
+.issue-hd{padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .2s}
+.issue-hd:hover{background:#222240}
+.issue-num{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.issue-num.urg{background:rgba(248,113,113,.2);color:#f87171}
+.issue-num.hi{background:rgba(251,146,60,.2);color:#fb923c}
+.issue-num.med{background:rgba(250,204,21,.2);color:#facc15}
+.issue-num.lo{background:rgba(96,165,250,.2);color:#60a5fa}
+.issue-ti{flex:1}.issue-ti h4{font-size:13px;font-weight:600;color:#e2e8f0}.issue-ti .cnt{font-size:11px;color:#94a3b8;margin-top:1px}
+.iarrow{color:#64748b;font-size:16px;transition:transform .2s;flex-shrink:0}
+.iarrow.open{transform:rotate(90deg)}
+.issue-bd{display:none;padding:0 16px 14px;border-top:1px solid #252540}
+.issue-bd.open{display:block}
+.cbubble{background:#111122;border:1px solid #1e1e2e;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:12px}
+.cbubble .ca{color:#6366f1;font-weight:600;font-size:11px}.cbubble .ct{color:#c7d2fe;margin-top:3px}
+.iact{display:flex;gap:8px;padding:6px 10px;background:#0d0d1a;border-radius:6px;margin:4px 0;font-size:12px;align-items:flex-start}
+.iact-n{background:#6366f1;color:#fff;width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.iact-t{color:#e2e8f0}.iact-t .det{color:#94a3b8;font-size:11px;margin-top:2px}
+.tpl{background:#0a0a14;border:1px solid #1e1e2e;border-radius:6px;padding:8px 12px;margin:6px 0;font-size:11px;color:#a5b4fc;white-space:pre-line;line-height:1.5}
+.imp-bar{display:flex;gap:2px;height:24px;border-radius:6px;overflow:hidden;margin-bottom:16px}
+.imp-seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff}
+@media(max-width:640px){header{padding:32px 16px 24px}header h1{font-size:20px}nav{padding:0 8px}
+.tab{padding:10px 14px;font-size:12px}main{padding:0 12px 40px}.panel{padding:14px}
+.stat-grid{grid-template-columns:1fr 1fr}.kpi-row{flex-wrap:wrap}.kpi-label,.kpi-vals{width:100%}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>마케팅 트루먼쇼 — 댓글 분석 대시보드</h1>
+<div class="meta">구독자 7,070명 · 영상 23개 · 댓글 408개 · 2026-03-27 분석</div>
+<div class="badges">
+<span class="badge green">감성 +40.7 매우 양호</span>
+<span class="badge green">긍정 46.3%</span>
+<span class="badge blue">질문 35.0%</span>
+<span class="badge red">부정 5.6%</span>
+<span class="badge yellow">제안 5.6%</span>
+<span class="badge gray">중립 7.3%</span>
+</div>
+</header>
+
+<nav>
+<button class="tab active" onclick="switchTab('overview')">📊 요약</button>
+<button class="tab" onclick="switchTab('videos')">🎬 영상별</button>
+<button class="tab" onclick="switchTab('segments')">👥 시청자</button>
+<button class="tab" onclick="switchTab('strategy')">🎯 전략</button>
+<button class="tab" onclick="switchTab('actions')">✅ 액션</button>
+<button class="tab" onclick="switchTab('kpi')">📈 KPI</button>
+<button class="tab" onclick="switchTab('improve')">🔧 개선</button>
+</nav>
+
+<main>
+
+<!-- ===== TAB 1: OVERVIEW ===== -->
+<div id="panel_overview" class="panel active">
+<div class="stat-grid">
+<div class="stat-card"><div class="num">408</div><div class="label">총 댓글</div></div>
+<div class="stat-card"><div class="num" style="color:#4ade80">+40.7</div><div class="label">감성 점수</div></div>
+<div class="stat-card"><div class="num" style="color:#60a5fa">62</div><div class="label">미답변 질문</div></div>
+<div class="stat-card"><div class="num" style="color:#f87171">15+</div><div class="label">메일 미수신</div></div>
+<div class="stat-card"><div class="num">138K</div><div class="label">총 조회수</div></div>
+<div class="stat-card"><div class="num">23</div><div class="label">총 영상</div></div>
+</div>
+
+<div class="section-title">카테고리 비율</div>
+<div class="bar-row"><div class="bar-label">POSITIVE</div><div class="bar-track"><div class="bar-fill green" style="width:46.3%"></div></div><div class="bar-val">46.3%</div></div>
+<div class="bar-row"><div class="bar-label">QUESTION</div><div class="bar-track"><div class="bar-fill blue" style="width:35%"></div></div><div class="bar-val">35.0%</div></div>
+<div class="bar-row"><div class="bar-label">NEUTRAL</div><div class="bar-track"><div class="bar-fill gray" style="width:7.3%"></div></div><div class="bar-val">7.3%</div></div>
+<div class="bar-row"><div class="bar-label">SUGGESTION</div><div class="bar-track"><div class="bar-fill yellow" style="width:5.6%"></div></div><div class="bar-val">5.6%</div></div>
+<div class="bar-row"><div class="bar-label">NEGATIVE</div><div class="bar-track"><div class="bar-fill red" style="width:5.6%"></div></div><div class="bar-val">5.6%</div></div>
+
+<div class="insight-box">
+<strong>💡 핵심 인사이트:</strong> 질문 비율 35%는 일반 채널(15~20%) 대비 2배. 이것은 약점이 아니라 <strong>"시청자가 직접 따라하는 채널"</strong>이라는 매우 강한 긍정 시그널. 반복 질문을 콘텐츠로 전환하면 채널 성장 엔진이 된다.
+</div>
+
+<div class="section-title">핵심 키워드</div>
+<div class="keyword-cloud">
+<span class="keyword">감사/고맙<span class="count">42</span></span>
+<span class="keyword">클로드코드<span class="count">28</span></span>
+<span class="keyword">안티그래비티<span class="count">18</span></span>
+<span class="keyword">유료/무료/비용<span class="count">16</span></span>
+<span class="keyword">메일 안 옴<span class="count">15</span></span>
+<span class="keyword">대박/넘사벽<span class="count">15</span></span>
+<span class="keyword">피그마<span class="count">14</span></span>
+<span class="keyword">가이드/자료<span class="count">13</span></span>
+<span class="keyword">설치/세팅<span class="count">12</span></span>
+<span class="keyword">따라했는데 안됨<span class="count">11</span></span>
+</div>
+
+<div class="section-title">⚠️ 즉시 대응 필요</div>
+<div class="urgent-alert">
+<div class="title">🔴 메일 배포 시스템 (15명+)</div>
+<p style="font-size:13px;color:#e2e8f0">"메일이 안 옵니다", "자료 다운로드 안 됩니다", "구독하기만 오고 가이드가 안 옴" — 무료 배포가 채널 핵심 차별화인데 배포 실패 시 신뢰 하락</p>
+</div>
+<div class="info-alert">
+<div class="title">🔵 반복 질문 TOP 3 (콘텐츠화 필요)</div>
+<p style="font-size:13px;color:#e2e8f0">1. "안티그래비티에서만 해야 하나요?" (18건)<br>
+2. "유료 결제해야 하나요? 비용이 얼마?" (16건)<br>
+3. "설치가 안 돼요 / 왕초보인데 어떻게?" (12건)</p>
+</div>
+</div>
+
+<!-- ===== TAB 2: VIDEOS ===== -->
+<div id="panel_videos" class="panel">
+<div class="section-title">영상별 성과 (댓글 순)</div>
+<table>
+<tr><th>영상</th><th>조회</th><th>좋아요</th><th>댓글</th><th>주요 반응</th></tr>
+<tr><td style="max-width:300px">제안서 2주→20분 (무료 배포)</td><td>25,738</td><td>1,144</td><td>160</td><td><span class="cat-tag pos">감탄</span> <span class="cat-tag que">설치 막힘</span></td></tr>
+<tr><td>상세페이지 2주→2시간 (무료 배포)</td><td>7,799</td><td>344</td><td>86</td><td><span class="cat-tag pos">감사</span> <span class="cat-tag que">결제 질문</span></td></tr>
+<tr><td>제미나이3 홈페이지</td><td>24,564</td><td>940</td><td>57</td><td><span class="cat-tag pos">감탄</span> <span class="cat-tag que">배포 방법</span></td></tr>
+<tr><td>피그마 UI 1분 (무료 배포)</td><td>9,521</td><td>343</td><td>47</td><td><span class="cat-tag que">MCP 연동</span> <span class="cat-tag que">API 키</span></td></tr>
+<tr><td>Claude Code 강의 1부</td><td>15,130</td><td>631</td><td>34</td><td><span class="cat-tag pos">유익</span> <span class="cat-tag neg">이해 어려움</span></td></tr>
+<tr><td>Claude Code 강의 2부</td><td>8,138</td><td>297</td><td>9</td><td><span class="cat-tag pos">유익</span> <span class="cat-tag que">피그마 연동</span></td></tr>
+</table>
+
+<div class="insight-box" style="margin-top:16px">
+<strong>💡 패턴:</strong> "무료 배포" 영상일수록 댓글 폭발. 제안서 영상(160개)이 채널 전체 댓글의 39%를 차지. 단, 댓글의 절반이 설치/비용 질문 → <strong>따라하기 성공률을 높이는 것이 핵심</strong>.
+</div>
+</div>
+
+<!-- ===== TAB 3: SEGMENTS ===== -->
+<div id="panel_segments" class="panel">
+<div class="section-title">시청자 세그먼트</div>
+
+<div class="segment-card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h3 style="margin:0">🔰 왕초보 (코딩/AI 경험 없음)</h3><div class="pct">~35%</div>
+</div>
+<p style="font-size:13px;color:#94a3b8;margin-top:8px">
+<strong>키워드:</strong> "찐찐 초보", "까막눈", "개발자만 이해 가능", "JSON이 뭐예요"<br>
+<strong>니즈:</strong> 설치부터 A-Z, 비용 안내, 용어 설명<br>
+<strong>대표:</strong> "개발은 초보이지만 천리길도 한걸음씩", "뭐라는거야 개발자들만 이해가능할듯"
+</p>
+</div>
+
+<div class="segment-card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h3 style="margin:0">⚡ 실무 적용자 (직접 따라하는 사람)</h3><div class="pct">~40%</div>
+</div>
+<p style="font-size:13px;color:#94a3b8;margin-top:8px">
+<strong>키워드:</strong> "따라해 봤는데", "에러가 나서", "피그마 연동", "API 키"<br>
+<strong>니즈:</strong> 에러 해결, 고급 설정, 커스터마이징<br>
+<strong>대표:</strong> "따라하다 잘 안되네요", "40분넘게 생성안되고 오류 계속"
+</p>
+</div>
+
+<div class="segment-card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h3 style="margin:0">🌟 감탄/지지자</h3><div class="pct">~20%</div>
+</div>
+<p style="font-size:13px;color:#94a3b8;margin-top:8px">
+<strong>키워드:</strong> "넘사벽", "생명의 은인", "신세계", "구독 박았습니다"<br>
+<strong>니즈:</strong> 더 많은 콘텐츠, 커뮤니티 참여<br>
+<strong>대표:</strong> "여태 봤던 자동화 프로그램 중 넘사벽 원탑", "요즘 나만 보고 싶은 채널 1위"
+</p>
+</div>
+
+<div class="segment-card">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h3 style="margin:0">🤨 회의론자</h3><div class="pct">~5%</div>
+</div>
+<p style="font-size:13px;color:#94a3b8;margin-top:8px">
+<strong>키워드:</strong> "대학생 수준", "가성비", "토큰 다 날아감"<br>
+<strong>니즈:</strong> 결과물 퀄리티 증명, 비용 대비 효과<br>
+<strong>대표:</strong> "90% 완성된 제안서가 보이지 않네요", "가성비 개구림"
+</p>
+</div>
+</div>
+
+<!-- ===== TAB 4: STRATEGY ===== -->
+<div id="panel_strategy" class="panel">
+<div class="section-title">다음 콘텐츠 주제 제안</div>
+<table>
+<tr><th>#</th><th>주제</th><th>제목 초안</th><th>근거</th><th>순위</th></tr>
+<tr><td>1</td><td><strong>비용 완전 가이드</strong></td><td>"클로드 코드 vs 프로 vs API, 뭘 결제해야 하나요?"</td><td>질문 16건</td><td>★★★</td></tr>
+<tr><td>2</td><td><strong>왕초보 설치 가이드</strong></td><td>"코딩 1도 모르는 사람도 10분이면 됩니다"</td><td>질문 12건</td><td>★★★</td></tr>
+<tr><td>3</td><td><strong>에러 TOP 10</strong></td><td>"따라 했는데 안 된다고요? 에러 해결법"</td><td>질문 11건</td><td>★★★</td></tr>
+<tr><td>4</td><td><strong>AG vs 클코 3분 정리</strong></td><td>"안티그래비티? 클로드코드? 뭐가 다른 건지"</td><td>질문 18건</td><td>★★ (숏폼)</td></tr>
+<tr><td>5</td><td><strong>제안서 퀄리티 올리기</strong></td><td>"AI 제안서가 '진짜 제안서' 되려면"</td><td>비판 3건</td><td>★★</td></tr>
+</table>
+
+<div class="section-title">톤 조정 권고</div>
+<table>
+<tr><th>항목</th><th>현재</th><th>권고</th><th>근거</th></tr>
+<tr><td>비용 안내</td><td>없음</td><td style="color:#4ade80"><strong>매 영상 첫 1분에 명시</strong></td><td>"유료인가요?" 16건</td></tr>
+<tr><td>용어 설명</td><td>전문가 기준</td><td style="color:#4ade80"><strong>초보 자막/주석 추가</strong></td><td>"이해 어려움" 다수</td></tr>
+<tr><td>에러 사전 안내</td><td>성공만 보여줌</td><td style="color:#4ade80"><strong>"여기서 에러 나면~" 추가</strong></td><td>"안 돼요" 11건</td></tr>
+<tr><td>안티그래비티 설명</td><td>혼용</td><td style="color:#4ade80"><strong>"= 클코 내장 에디터" 매번 설명</strong></td><td>혼란 18건</td></tr>
+</table>
+
+<div class="section-title">게시 전략</div>
+<div class="stat-grid">
+<div class="stat-card"><div class="num" style="font-size:18px">화요일 19:00</div><div class="label">최적 게시 시간</div></div>
+<div class="stat-card"><div class="num" style="font-size:18px">주 1회</div><div class="label">권고 빈도</div></div>
+<div class="stat-card"><div class="num" style="font-size:18px">실전70 가이드20 숏폼10</div><div class="label">콘텐츠 믹스</div></div>
+</div>
+</div>
+
+<!-- ===== TAB 5: ACTIONS ===== -->
+<div id="panel_actions" class="panel">
+<div class="section-title">🔴 즉시 (이번 주)</div>
+<div class="card" style="padding:0">
+<div class="action-item"><div class="action-check"></div><span class="priority-tag urgent">URGENT</span>메일 배포 시스템 점검 (Stibee 설정, 자동 발송 테스트)</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag urgent">URGENT</span>미답변 질문 15개 일괄 응답 (설치, 비용, 에러)</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag urgent">URGENT</span>각 영상 고정 댓글 FAQ 업데이트 (비용, 안티그래비티 설명)</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag high">HIGH</span>부정 댓글 5건 응답 (퀄리티 의문에 개선 의지 표현)</div>
+</div>
+
+<div class="section-title">🟠 단기 (2주 내)</div>
+<div class="card" style="padding:0">
+<div class="action-item"><div class="action-check"></div><span class="priority-tag high">HIGH</span>"비용 완전 가이드" 영상 기획 + 촬영</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag high">HIGH</span>"왕초보 설치 A to Z" 영상 기획</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag medium">MED</span>"안티그래비티 vs 클로드코드 3분 정리" 숏폼</div>
+</div>
+
+<div class="section-title">🟡 중기 (1개월)</div>
+<div class="card" style="padding:0">
+<div class="action-item"><div class="action-check"></div><span class="priority-tag medium">MED</span>"에러 TOP 10 해결법" 영상</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag medium">MED</span>"AI 제안서 80%→95% 완성도" 영상 (회의론 대응)</div>
+<div class="action-item"><div class="action-check"></div><span class="priority-tag medium">MED</span>주간 댓글 응답 루틴 정착 (월: 스캔, 화: 게시, 수~목: 응답)</div>
+</div>
+
+<div class="section-title">💡 장기 (분기)</div>
+<div class="card" style="padding:0">
+<div class="action-item"><div class="action-check"></div>초보→중급→고급 시리즈 구조화</div>
+<div class="action-item"><div class="action-check"></div>댓글 분석기 월간 자동 실행 (채널 전략 갱신)</div>
+</div>
+</div>
+
+<!-- ===== TAB 6: KPI ===== -->
+<div id="panel_kpi" class="panel">
+<div class="section-title">KPI 대시보드</div>
+
+<div class="kpi-row"><div class="kpi-label">감성 점수</div><div class="kpi-track"><div class="kpi-fill" style="width:81%"></div></div><div class="kpi-vals"><span class="kpi-current">+40.7</span> → <span class="kpi-target">+50</span></div></div>
+<div class="kpi-row"><div class="kpi-label">질문 해소율</div><div class="kpi-track"><div class="kpi-fill" style="width:3%;min-width:6px;background:linear-gradient(90deg,#f87171,#fb923c);border-radius:11px"></div></div><div class="kpi-vals"><span class="kpi-current" style="color:#f87171">0%</span> → <span class="kpi-target">80%</span></div></div>
+<div class="kpi-row"><div class="kpi-label">메일 배포 성공률</div><div class="kpi-track"><div class="kpi-fill" style="width:70%"></div></div><div class="kpi-vals"><span class="kpi-current">~70%</span> → <span class="kpi-target">99%</span></div></div>
+<div class="kpi-row"><div class="kpi-label">반복질문 비율</div><div class="kpi-track"><div class="kpi-fill" style="width:35%"></div></div><div class="kpi-vals"><span class="kpi-current">35%</span> → <span class="kpi-target">15%</span></div></div>
+<div class="kpi-row"><div class="kpi-label">게시 빈도</div><div class="kpi-track"><div class="kpi-fill" style="width:30%"></div></div><div class="kpi-vals"><span class="kpi-current">비정기</span> → <span class="kpi-target">주1회</span></div></div>
+<div class="kpi-row"><div class="kpi-label">부정댓글 응답률</div><div class="kpi-track"><div class="kpi-fill" style="width:3%;min-width:6px;background:linear-gradient(90deg,#f87171,#fb923c);border-radius:11px"></div></div><div class="kpi-vals"><span class="kpi-current" style="color:#f87171">0%</span> → <span class="kpi-target">100%</span></div></div>
+
+<div class="section-title">다음 측정</div>
+<div class="stat-grid">
+<div class="stat-card"><div class="num" style="font-size:15px">2026-04-10</div><div class="label">메일 수정 + 응답 후 효과</div></div>
+<div class="stat-card"><div class="num" style="font-size:15px">2026-04-27</div><div class="label">월간 종합 (비용 가이드 반응)</div></div>
+<div class="stat-card"><div class="num" style="font-size:15px">2026-06-27</div><div class="label">분기 종합 (시리즈 효과)</div></div>
+</div>
+</div>
+
+<!-- ===== TAB 7: IMPROVEMENTS ===== -->
+<div id="panel_improve" class="panel">
+<div class="section-title">댓글 기반 개선 제안 (11개 유형 · 131건)</div>
+<div class="imp-bar">
+<div class="imp-seg" style="flex:24;background:#f87171">메일24</div>
+<div class="imp-seg" style="flex:23;background:#fb923c">비용23</div>
+<div class="imp-seg" style="flex:18;background:#f59e0b">에러18</div>
+<div class="imp-seg" style="flex:14;background:#facc15;color:#000">설치14</div>
+<div class="imp-seg" style="flex:13;background:#60a5fa">피그마13</div>
+<div class="imp-seg" style="flex:12;background:#818cf8">AG12</div>
+<div class="imp-seg" style="flex:9;background:#a78bfa">API9</div>
+<div class="imp-seg" style="flex:7;background:#c084fc">비교7</div>
+<div class="imp-seg" style="flex:5;background:#e879f9">퀄5</div>
+<div class="imp-seg" style="flex:6;background:#64748b">기타6</div>
+</div>
+
+<!-- I1 -->
+<div class="issue"><div class="issue-hd" onclick="ti(1)"><div class="issue-num urg">1</div><div class="issue-ti"><h4>메일 배포 시스템 고장</h4><div class="cnt">24건 · 🔴 URGENT · 모든 무료 배포 영상에서 반복</div></div><span class="iarrow" id="ia1">▶</span></div>
+<div class="issue-bd" id="ib1">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@여지영서울간호학부간</span><div class="ct">메일로 자료가 오지 않아서 여쭤봅니다 ㅠㅠ</div></div>
+<div class="cbubble"><span class="ca">@yeah8895</span><div class="ct">이메일이 안와요 ㅠㅠ 깃허브 링크도 안와요 ㅜㅜ 디스코드에도 가입했는데 자료가 안보여서요</div></div>
+<div class="cbubble"><span class="ca">@김민서-j9q5w</span><div class="ct">메일로 구독하기만 오고 자료는 없어서요 ㅠㅠ</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>Stibee 자동 발송 점검</strong><div class="det">구독 확인만 가고 자료 메일 미발송 → 자동화 트리거 재설정</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>각 영상 고정 댓글에 직접 다운로드 링크</strong><div class="det">Stibee 우회. GitHub + 가이드 PDF 직접 링크 병기</div></div></div>
+<div class="iact"><div class="iact-n">3</div><div class="iact-t"><strong>영상 설명란 상단에 다운로드 링크</strong><div class="det">"📥 자료: [GitHub 링크] · 📧 메일 안 오면: [디스코드]"</div></div></div>
+<div class="iact"><div class="iact-n">4</div><div class="iact-t"><strong>"구독료 아님" 명시</strong><div class="det">Stibee 폼에 "무료 뉴스레터 구독 (비용 발생 없음)" 문구 추가</div></div></div>
+</div></div>
+
+<!-- I2 -->
+<div class="issue"><div class="issue-hd" onclick="ti(2)"><div class="issue-num urg">2</div><div class="issue-ti"><h4>비용/요금 혼란</h4><div class="cnt">23건 · 🔴 URGENT · Pro vs Code vs API 구분 못함</div></div><span class="iarrow" id="ia2">▶</span></div>
+<div class="issue-bd" id="ib2">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@메가톤바-q8t</span><div class="ct">프로나 맥스만 된다고 안내가 뜨는데 결제해야 되는걸까요 🥹??</div></div>
+<div class="cbubble"><span class="ca">@hawkesj.8396</span><div class="ct">클로드코드 유료 회원이 아니면 사용이 안되는건가요? 안티그래비티 유료버전 쓰고 있는데 안티그래비티에 있는 클로드 쓰면 안되나요?</div></div>
+<div class="cbubble"><span class="ca">@hefawsjl</span><div class="ct">클로드 프로 사용자도 Anthropic API key가 필수일까요?</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>매 영상 첫 30초에 비용 표</strong>
+<div class="tpl">이 영상에 필요한 것:
+✅ Claude Pro ($20/월) 또는 Claude Code (사용량 과금)
+✅ 피그마 무료 계정
+❌ 안티그래비티 유료 불필요</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>"비용 완전 가이드" 독립 영상</strong><div class="det">Claude Pro vs Max vs Code vs API — 각각 뭐가 다르고 얼마인지</div></div></div>
+<div class="iact"><div class="iact-n">3</div><div class="iact-t"><strong>각 영상 고정 댓글에 비용 FAQ 3줄</strong></div></div>
+</div></div>
+
+<!-- I3 -->
+<div class="issue"><div class="issue-hd" onclick="ti(3)"><div class="issue-num hi">3</div><div class="issue-ti"><h4>실행 에러 / 따라했는데 안 됨</h4><div class="cnt">18건 · 🟠 HIGH · 이탈 핵심 원인</div></div><span class="iarrow" id="ia3">▶</span></div>
+<div class="issue-bd" id="ib3">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@kijanghan6682</span><div class="ct">40분넘게 생성안되고 계속 오류. JSON 생성 단계에서 에이전트가 강제 종료됨</div></div>
+<div class="cbubble"><span class="ca">@ChoPro68</span><div class="ct">'prompt is long'이 나오고는 멈춥니다. 분량이 많아서 그런가요?</div></div>
+<div class="cbubble"><span class="ca">@aperson6418</span><div class="ct">proposal-agent-github-main인데 input 폴더가 안보여서 헤매고 있습니다</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>README에 "자주 나는 에러 TOP 5"</strong>
+<div class="tpl">❌ prompt is long → RFP 10페이지 이하로 분할
+❌ 컨텍스트 초과 → /compact 또는 /clear
+❌ 40분+ 멈춤 → JSON 출력 과다, 배치 분할
+❌ run 안 뜸 → 피그마 앱 재시작 + 플러그인 재설치
+❌ input 없음 → ZIP 전체 다운로드 확인</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>영상 내 에러 대응 구간 삽입</strong><div class="det">"여기서 에러 나면 → [해결법]" 자막 추가</div></div></div>
+<div class="iact"><div class="iact-n">3</div><div class="iact-t"><strong>"에러 TOP 10 해결법" 독립 영상</strong><div class="det">SEO용 — "claude code 에러", "피그마 mcp 안됨" 검색어 타겟</div></div></div>
+</div></div>
+
+<!-- I4 -->
+<div class="issue"><div class="issue-hd" onclick="ti(4)"><div class="issue-num hi">4</div><div class="issue-ti"><h4>왕초보 설치 진입장벽</h4><div class="cnt">14건 · 🟠 HIGH · "A-Z까지 천천히" 요청 다수</div></div><span class="iarrow" id="ia4">▶</span></div>
+<div class="issue-bd" id="ib4">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@btpark5589</span><div class="ct">설치부터 해매고있는데 화면보면서 따라갈수 있는 상세한 가이드 가능한지요? 왕초보라서요</div></div>
+<div class="cbubble"><span class="ca">@김민아-e5m</span><div class="ct">찐 초보에게는 너무나 어려운 영상이네요. A-Z까지 천천히 설명 해주시면</div></div>
+<div class="cbubble"><span class="ca">@VIBEON-1993</span><div class="ct">뭐라는거야 개발자들만 이해가능할듯 ㅡㅡ</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>"왕초보 설치 가이드" 화면 녹화 (맥/윈도우)</strong><div class="det">Node.js(2분) → Claude Code(1분) → 첫 실행(2분)</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>실전 영상 초반에 "설치 먼저" 링크 카드</strong></div></div>
+<div class="iact"><div class="iact-n">3</div><div class="iact-t"><strong>설명란에 사전 준비 체크리스트</strong>
+<div class="tpl">📋 사전 준비 (3분):
+□ Node.js 설치 (node -v → 버전 뜨면 OK)
+□ Claude Pro 가입 ($20/월)
+□ 안티그래비티 설치 (무료)</div></div></div>
+</div></div>
+
+<!-- I5 -->
+<div class="issue"><div class="issue-hd" onclick="ti(5)"><div class="issue-num med">5</div><div class="issue-ti"><h4>피그마 MCP 연동</h4><div class="cnt">13건 · 🟡 MED · 연동 방식 혼란 + 에러</div></div><span class="iarrow" id="ia5">▶</span></div>
+<div class="issue-bd" id="ib5">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@JeeAhn-q6c</span><div class="ct">talktofigma vs figma-mcp 차이가 뭔가요?</div></div>
+<div class="cbubble"><span class="ca">@Hahahahahahkkmm</span><div class="ct">api Key가 공개되었다고 경고가 뜨는데 왜그러는걸까용?</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>"피그마 MCP 3가지 비교" 콘텐츠</strong><div class="det">TalkToFigma vs 공식 MCP vs figma-mcp — 장단점 + 추천</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>고정 댓글 FAQ</strong><div class="det">"API 키 경고 → .env에 저장" / "플러그인 안 보임 → 데스크톱 앱만 가능"</div></div></div>
+</div></div>
+
+<!-- I6 -->
+<div class="issue"><div class="issue-hd" onclick="ti(6)"><div class="issue-num med">6</div><div class="issue-ti"><h4>안티그래비티 vs 클로드코드 혼란</h4><div class="cnt">12건 · 🟡 MED · 숏폼 1개로 해결 가능</div></div><span class="iarrow" id="ia6">▶</span></div>
+<div class="issue-bd" id="ib6">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@wonseongmuk3715</span><div class="ct">꼭 안티그래비티 확장으로 써야 하나요? 클로드 코드만으로 할 수 있지 않나요?</div></div>
+<div class="cbubble"><span class="ca">@lotushassan6136</span><div class="ct">VSCode에서 하면 안되는 이유가 있습니까?</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>숏폼 60초 — "안티그래비티 = 뭐야?"</strong>
+<div class="tpl">안티그래비티 = 에디터 (도구) 🔧
+클로드 코드 = AI (두뇌) 🧠
+안티그래비티 안에 클로드 코드가 들어있음!
+VSCode + Claude Code 확장으로도 가능 ✅</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>매 영상 초반 5초 자막</strong><div class="det">"안티그래비티 = Claude Code 내장 에디터"</div></div></div>
+</div></div>
+
+<!-- I7 -->
+<div class="issue"><div class="issue-hd" onclick="ti(7)"><div class="issue-num med">7</div><div class="issue-ti"><h4>API 키 혼란</h4><div class="cnt">9건 · 🟡 MED · Pro구독 vs API키 구분 못함</div></div><span class="iarrow" id="ia7">▶</span></div>
+<div class="issue-bd" id="ib7">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@user-qe4nv8uz9h</span><div class="ct">anthropic API 키 등록해달라니까 이걸 왜주냐고 figma 토큰 키 달라는데요...뭐가 다른거죠</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>비용 가이드에 "키 종류 비교" 포함</strong>
+<div class="tpl">Claude Pro = 웹/앱 사용권 ($20/월)
+Anthropic API 키 = 개발자용 (사용량 과금)
+Figma 토큰 = 피그마 연동 전용</div></div></div>
+</div></div>
+
+<!-- I8 -->
+<div class="issue"><div class="issue-hd" onclick="ti(8)"><div class="issue-num lo">8</div><div class="issue-ti"><h4>타 도구 비교 요청</h4><div class="cnt">7건 · 💡 · GPT/Gemini/Zapier 비교 수요</div></div><span class="iarrow" id="ia8">▶</span></div>
+<div class="issue-bd" id="ib8">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@jeyoh2316</span><div class="ct">클로드로 하는게 나을까요? 아니면 챗GPT나 제미나이가 나을까요?</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>"Claude vs GPT vs Gemini" 비교 영상</strong><div class="det">코딩=Claude | 범용=GPT | 무료=Gemini — 용도별 추천</div></div></div>
+</div></div>
+
+<!-- I9 -->
+<div class="issue"><div class="issue-hd" onclick="ti(9)"><div class="issue-num lo">9</div><div class="issue-ti"><h4>결과물 퀄리티 의문</h4><div class="cnt">5건 · 💡 · 소수지만 영향력 높음</div></div><span class="iarrow" id="ia9">▶</span></div>
+<div class="issue-bd" id="ib9">
+<p style="font-size:12px;color:#94a3b8;margin:10px 0 6px">💬 실제 댓글</p>
+<div class="cbubble"><span class="ca">@alien-lab_viewers9085</span><div class="ct">90% 완성이라는게 솔직히 대학생들이 만든 수준으로 보여서요</div></div>
+<div class="cbubble"><span class="ca">@이름이름-t1n</span><div class="ct">가성비 개구림. 토큰 순식간에 다 날아감. 퀄 떨어지는 제안서를 제출하려고?</div></div>
+<p style="font-size:12px;color:#4ade80;margin:14px 0 6px">✅ 개선안</p>
+<div class="iact"><div class="iact-n">1</div><div class="iact-t"><strong>"80%→95% 완성도 올리기" 영상</strong><div class="det">AI 초안 → 수동 보강 과정 시연. "AI는 초안 도구, 최종은 사람이 마무리"</div></div></div>
+<div class="iact"><div class="iact-n">2</div><div class="iact-t"><strong>영상 제목 기대치 관리</strong><div class="det">"자동 완성!" → "초안 80% 자동 → 보강하여 제출 수준으로"</div></div></div>
+<div class="iact"><div class="iact-n">3</div><div class="iact-t"><strong>실제 납품 before/after 시연</strong></div></div>
+</div></div>
+
+<!-- I10 -->
+<div class="issue"><div class="issue-hd" onclick="ti(10)"><div class="issue-num lo">10</div><div class="issue-ti"><h4>윈도우 환경</h4><div class="cnt">3건 · 💡</div></div><span class="iarrow" id="ia10">▶</span></div>
+<div class="issue-bd" id="ib10">
+<p style="font-size:12px;color:#4ade80;margin:10px 0 6px">✅ 설치 가이드에 맥/윈도우 탭 분리 + WSL 원스톱 가이드</p>
+</div></div>
+
+<!-- I11 -->
+<div class="issue"><div class="issue-hd" onclick="ti(11)"><div class="issue-num lo">11</div><div class="issue-ti"><h4>전문 용어 혼란</h4><div class="cnt">3건 · 💡 · JSON 발음, MCP 뜻</div></div><span class="iarrow" id="ia11">▶</span></div>
+<div class="issue-bd" id="ib11">
+<p style="font-size:12px;color:#4ade80;margin:10px 0 6px">✅ 용어 첫 등장 시 화면 자막</p>
+<div class="tpl">JSON (제이슨) = 데이터 저장 형식
+MCP = AI가 외부 도구를 연결하는 방식
+API 키 = 서비스 이용을 위한 비밀번호</div>
+</div></div>
+
+</div>
+
+</main>
+
+<script>
+function switchTab(id){
+document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+document.querySelector('.tab[onclick*="'+id+'"]').classList.add('active');
+document.getElementById('panel_'+id).classList.add('active');
+}
+function ti(n){
+var b=document.getElementById('ib'+n);
+var a=document.getElementById('ia'+n);
+b.classList.toggle('open');
+a.classList.toggle('open');
+}
+</script>
+</body>
+</html>

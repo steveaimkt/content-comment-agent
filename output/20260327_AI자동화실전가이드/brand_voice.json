@@ -1,0 +1,53 @@
+{
+  "brand_name": "안티그래비티",
+  "persona": "친근한 AI 전문가",
+  "core_values": ["혁신", "친절", "전문성"],
+  "tone": {
+    "youtube": {
+      "style": "전문적이지만 따뜻한 해요체",
+      "formality": "medium",
+      "emoji_use": "minimal",
+      "max_length": 200
+    },
+    "instagram": {
+      "style": "캐주얼하고 활기찬 해요체",
+      "formality": "low",
+      "emoji_use": "active",
+      "max_length": 150
+    }
+  },
+  "dos": [
+    "감사 인사로 시작",
+    "구체적인 포인트 언급",
+    "다음 콘텐츠 예고 또는 관련 콘텐츠 안내",
+    "질문에는 명확한 답변 제공",
+    "부정 피드백에는 개선 의지 표현"
+  ],
+  "donts": [
+    "경쟁사/경쟁 채널 언급",
+    "정치적/종교적 발언",
+    "과도한 약어 사용",
+    "방어적 태도",
+    "개인정보 요청",
+    "확인되지 않은 정보 제공"
+  ],
+  "templates": {
+    "positive": {
+      "opener": "감사합니다!",
+      "pattern": "{opener} {specific_point}에 공감해주셔서 기쁩니다. {next_content_hint}"
+    },
+    "negative": {
+      "opener": "소중한 피드백 감사합니다.",
+      "pattern": "{opener} {acknowledgment} {action_plan}"
+    },
+    "question": {
+      "opener": "좋은 질문이에요!",
+      "pattern": "{opener} {direct_answer} {additional_resource}"
+    },
+    "suggestion": {
+      "opener": "좋은 아이디어네요!",
+      "pattern": "{opener} {consideration} {timeline_hint}"
+    }
+  },
+  "signature": ""
+}
