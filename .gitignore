@@ -14,3 +14,7 @@ Thumbs.db
 
 # Sessions
 .sessions/
+
+# Lecture materials
+강의/
+강의_스크립트_구성안.md
